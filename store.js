@@ -31,7 +31,7 @@ function Shop(){
   return h("div",null,
     h("nav",null,h("strong",null,"ShopKart."),h("input",{placeholder:"Search products",onChange:e=>search(e.target.value)}),
       button("Bag · "+Object.values(bag).reduce((a,b)=>a+b,0),()=>location.hash="bag","buy")),
-    h("header",null,h("small",null,"THE TECH EDIT   /   01"),h("h1",null,"Everyday essentials."),"Handpicked gear for work and play."),
+    h("header",null,h("small",null,"THE TECH EDIT   /   01"),h("h1",null,"Welcome to ShopKart."),"Handpicked gear for work and play."),
     h("main",null,...list.filter(p=>p.name.toLowerCase().includes(q.toLowerCase())).map(p=>
       h("article",{key:p.id},h("figure",null,p.icon),h("h3",null,p.name),
         h("div",{className:"row"},money(p.price),button(bag[p.id]?"Added · "+bag[p.id]:"+ Add",()=>change(p.id,1)))))),
