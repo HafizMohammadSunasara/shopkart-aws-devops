@@ -2,7 +2,7 @@
 # Ubuntu 24.04 x86_64, run as root
 set -eu
 apt-get update
-apt-get install -y docker.io git unzip curl fontconfig openjdk-21-jre
+apt-get install -y docker.io jq git unzip curl fontconfig openjdk-21-jre
 dir=$(mktemp -d)
 cd "$dir"
 curl -fsSLo aws.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip

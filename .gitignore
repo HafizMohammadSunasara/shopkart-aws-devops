@@ -5,3 +5,7 @@
 __pycache__/
 *.pem
 *.plan
+*.tfvars.json
+infra/lbc-policy.json
+kubeconfig*
+*.disabled.local

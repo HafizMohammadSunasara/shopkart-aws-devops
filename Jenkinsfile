@@ -11,7 +11,7 @@ pipeline {
         docker run --rm shop:$BUILD_NUMBER python test_app.py
       ''' }
     }
-    stage('Publish and deploy') {
+    stage('Publish to ECR and update EKS') {
       steps { sh '. /etc/shopkart.conf && bash deploy.sh' }
     }
   }

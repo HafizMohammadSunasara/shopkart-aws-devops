@@ -1,0 +1,120 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: shopkart, namespace: shopkart}
+data:
+  PGHOST: "__DBHOST__"
+  SHOP_SCHEMA_READY: "1"
+  PGUSER: shop_app
+  PGDATABASE: shop
+  PGPORT: "5432"
+---
+apiVersion: v1
+kind: Service
+metadata: {name: shopkart, namespace: shopkart}
+spec:
+  type: ClusterIP
+  selector: {app: shopkart}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: shopkart, namespace: shopkart}
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  progressDeadlineSeconds: 240
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels: {app: shopkart}
+  template:
+    metadata:
+      labels: {app: shopkart}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels: {app: shopkart}
+      containers:
+        - name: shopkart
+          image: "__IMAGE__"
+          ports:
+            - {name: http, containerPort: 8000}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+            readOnlyRootFilesystem: true
+          envFrom:
+            - configMapRef: {name: shopkart}
+            - secretRef: {name: shopkart-runtime}
+          env:
+            - {name: RELEASE, value: "__TAG__"}
+          resources:
+            requests: {cpu: 150m, memory: 160Mi}
+            limits: {cpu: 500m, memory: 384Mi}
+          startupProbe:
+            tcpSocket: {port: http}
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            httpGet: {path: /api/health, port: http}
+            timeoutSeconds: 6
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: {port: http}
+            periodSeconds: 15
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: shopkart, namespace: shopkart}
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app: shopkart}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {name: shopkart, namespace: shopkart}
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: shopkart}
+  minReplicas: 2
+  maxReplicas: 4
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: 65}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: shopkart
+  namespace: shopkart
+  annotations:
+    alb.ingress.kubernetes.io/load-balancer-name: shopkart-eks-web
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/inbound-cidrs: "__VIEWER__"
+    alb.ingress.kubernetes.io/healthcheck-path: /api/health
+    alb.ingress.kubernetes.io/healthcheck-interval-seconds: "15"
+    alb.ingress.kubernetes.io/healthy-threshold-count: "2"
+spec:
+  ingressClassName: alb
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: shopkart
+                port: {number: 80}

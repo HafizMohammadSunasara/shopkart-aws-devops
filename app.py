@@ -29,6 +29,10 @@ def db():
 
 @app.on_event("startup")
 def init():
+    if os.getenv("SHOP_SCHEMA_READY") == "1" and not os.getenv("TEST_DB"):
+        with db() as c:
+            c.execute("SELECT id FROM orders LIMIT 0")
+        return
     with db() as c:
         c.execute("""CREATE TABLE IF NOT EXISTS orders(
         id TEXT PRIMARY KEY, items TEXT NOT NULL, total INTEGER NOT NULL,

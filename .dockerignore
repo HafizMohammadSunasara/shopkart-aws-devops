@@ -2,3 +2,7 @@
 __pycache__
 infra
 .env*
+
+k8s
+scripts
+*.tfvars*
